@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CRISPR — Rewriting Life</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=DM+Sans:wght@300;400;500&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #04080f;
+    --surface: #0b1220;
+    --surface2: #111d2e;
+    --accent: #00e5c8;
+    --accent2: #7b6eff;
+    --accent3: #ff6b6b;
+    --text: #e8f0f7;
+    --text-dim: #7a9ab8;
+    --border: rgba(0,229,200,0.12);
+    --glow: rgba(0,229,200,0.18);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    line-height: 1.75;
+    overflow-x: hidden;
+  }
+
+  /* ─── NOISE OVERLAY ─── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.035'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.6;
+  }
+
+  /* ─── SCROLLBAR ─── */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 2px; }
+
+  /* ─── NAV ─── */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.2rem 3rem;
+    background: rgba(4,8,15,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-logo {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85rem;
+    color: var(--accent);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+
+  .nav-links {
+    display: flex;
+    gap: 2.5rem;
+    list-style: none;
+  }
+
+  .nav-links a {
+    color: var(--text-dim);
+    text-decoration: none;
+    font-size: 0.82rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    transition: color 0.25s;
+  }
+
+  .nav-links a:hover { color: var(--accent); }
+
+  /* ─── HERO ─── */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    padding: 8rem 2rem 4rem;
+    text-align: center;
+  }
+
+  .hero-bg {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 50% 20%, rgba(0,229,200,0.07) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 50% at 80% 80%, rgba(123,110,255,0.06) 0%, transparent 50%);
+  }
+
+  /* DNA helix animation */
+  .dna-canvas {
+    position: absolute;
+    inset: 0;
+    opacity: 0.18;
+  }
+
+  .hero-eyebrow {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 1.5rem;
+    animation: fadeUp 0.9s ease both;
+  }
+
+  .hero-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(3.5rem, 9vw, 8rem);
+    font-weight: 900;
+    line-height: 1.0;
+    margin-bottom: 0.3em;
+    animation: fadeUp 0.9s 0.15s ease both;
+  }
+
+  .hero-title em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .hero-subtitle {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.4rem, 3vw, 2.2rem);
+    font-weight: 400;
+    font-style: italic;
+    color: var(--text-dim);
+    margin-bottom: 2.5rem;
+    animation: fadeUp 0.9s 0.3s ease both;
+  }
+
+  .hero-desc {
+    max-width: 640px;
+    font-size: 1.05rem;
+    color: var(--text-dim);
+    line-height: 1.85;
+    animation: fadeUp 0.9s 0.45s ease both;
+    margin-bottom: 3rem;
+  }
+
+  .hero-scroll {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    animation: fadeUp 0.9s 0.6s ease both;
+  }
+
+  .scroll-line {
+    width: 40px;
+    height: 1px;
+    background: var(--accent);
+    animation: extend 2s 1.5s ease both;
+  }
+
+  @keyframes extend {
+    from { width: 0; }
+    to { width: 40px; }
+  }
+
+  /* ─── LAYOUT ─── */
+  .container {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 0 2rem;
+  }
+
+  .wide-container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 2rem;
+  }
+
+  /* ─── SECTIONS ─── */
+  section {
+    padding: 7rem 0;
+    position: relative;
+  }
+
+  section + section {
+    border-top: 1px solid var(--border);
+  }
+
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 1.2rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .section-label::after {
+    content: '';
+    flex: 1;
+    max-width: 60px;
+    height: 1px;
+    background: var(--accent);
+    opacity: 0.5;
+  }
+
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: 1.5rem;
+  }
+
+  .section-title em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .lead {
+    font-size: 1.15rem;
+    color: var(--text-dim);
+    line-height: 1.85;
+    margin-bottom: 2rem;
+  }
+
+  p { margin-bottom: 1.2rem; color: var(--text-dim); }
+
+  /* ─── WHAT IS CRISPR ─── */
+  .crispr-parts {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+    margin-top: 3rem;
+  }
+
+  .part-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem 1.5rem;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.3s, border-color 0.3s;
+  }
+
+  .part-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+  }
+
+  .part-card:hover {
+    transform: translateY(-6px);
+    border-color: rgba(0,229,200,0.3);
+  }
+
+  .part-icon {
+    font-size: 2rem;
+    margin-bottom: 1rem;
+  }
+
+  .part-name {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.5rem;
+  }
+
+  .part-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem;
+    margin-bottom: 0.6rem;
+  }
+
+  .part-desc {
+    font-size: 0.9rem;
+    color: var(--text-dim);
+    line-height: 1.6;
+    margin: 0;
+  }
+
+  /* ─── HOW IT WORKS STEPS ─── */
+  .steps {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    margin-top: 3rem;
+    position: relative;
+  }
+
+  .steps::before {
+    content: '';
+    position: absolute;
+    left: 28px;
+    top: 30px;
+    bottom: 30px;
+    width: 1px;
+    background: linear-gradient(to bottom, var(--accent), var(--accent2), transparent);
+    opacity: 0.3;
+  }
+
+  .step {
+    display: flex;
+    gap: 2rem;
+    padding: 2rem 0;
+    opacity: 0;
+    transform: translateX(-20px);
+    transition: opacity 0.6s, transform 0.6s;
+  }
+
+  .step.visible {
+    opacity: 1;
+    transform: none;
+  }
+
+  .step-num {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--accent);
+    flex-shrink: 0;
+    position: relative;
+    z-index: 1;
+    box-shadow: 0 0 20px var(--glow);
+  }
+
+  .step-content h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.25rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .step-content p {
+    margin: 0;
+    font-size: 0.95rem;
+  }
+
+  /* ─── DISEASES GRID ─── */
+  .diseases-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.2rem;
+    margin-top: 2.5rem;
+  }
+
+  .disease-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+    transition: border-color 0.25s, background 0.25s;
+  }
+
+  .disease-item:hover {
+    border-color: rgba(123,110,255,0.4);
+    background: var(--surface2);
+  }
+
+  .disease-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent2);
+    margin-top: 6px;
+    flex-shrink: 0;
+    box-shadow: 0 0 10px rgba(123,110,255,0.5);
+  }
+
+  .disease-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    margin-bottom: 0.3rem;
+  }
+
+  .disease-desc {
+    font-size: 0.88rem;
+    color: var(--text-dim);
+    line-height: 1.5;
+    margin: 0;
+  }
+
+  /* ─── SICKLE CELL FOCUS ─── */
+  .focus-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 3.5rem;
+    margin-top: 3rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .focus-block::after {
+    content: '';
+    position: absolute;
+    top: -80px; right: -80px;
+    width: 300px; height: 300px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,107,107,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .focus-inner {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3rem;
+  }
+
+  .symptoms-list, .help-list {
+    list-style: none;
+    margin-top: 1rem;
+  }
+
+  .symptoms-list li, .help-list li {
+    padding: 0.7rem 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.95rem;
+    color: var(--text-dim);
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+  }
+
+  .symptoms-list li::before {
+    content: '—';
+    color: var(--accent3);
+    font-family: 'Space Mono', monospace;
+  }
+
+  .help-list li::before {
+    content: '→';
+    color: var(--accent);
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* ─── BENEFITS / RISKS ─── */
+  .split-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    margin-top: 3rem;
+  }
+
+  .benefit-card {
+    background: var(--surface);
+    border: 1px solid rgba(0,229,200,0.15);
+    border-radius: 16px;
+    padding: 2rem;
+  }
+
+  .benefit-card h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.3rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .check-list {
+    list-style: none;
+  }
+
+  .check-list li {
+    padding: 0.65rem 0;
+    font-size: 0.93rem;
+    color: var(--text-dim);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    gap: 0.8rem;
+  }
+
+  .check-list li span.ico {
+    font-size: 0.85rem;
+    margin-top: 1px;
+  }
+
+  .risk-card {
+    background: var(--surface);
+    border: 1px solid rgba(255,107,107,0.15);
+    border-radius: 16px;
+    padding: 2rem;
+  }
+
+  /* ─── REAL WORLD ─── */
+  .rw-banner {
+    background: linear-gradient(135deg, var(--surface) 0%, var(--surface2) 100%);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 3rem;
+    margin-top: 3rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .rw-banner::before {
+    content: '"';
+    position: absolute;
+    top: -20px; right: 30px;
+    font-family: 'Playfair Display', serif;
+    font-size: 15rem;
+    color: rgba(0,229,200,0.04);
+    line-height: 1;
+  }
+
+  .rw-stat {
+    display: inline-flex;
+    flex-direction: column;
+    background: rgba(0,229,200,0.06);
+    border: 1px solid rgba(0,229,200,0.15);
+    border-radius: 12px;
+    padding: 1rem 1.5rem;
+    margin-right: 1rem;
+    margin-top: 1.5rem;
+  }
+
+  .rw-stat-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 1.8rem;
+    color: var(--accent);
+  }
+
+  .rw-stat-label {
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    margin-top: 0.2rem;
+  }
+
+  /* ─── INTERACTIVE: CRISPR QUIZ ─── */
+  #activity {
+    background: var(--surface);
+  }
+
+  .quiz-wrapper {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 3rem;
+    margin-top: 3rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .quiz-wrapper::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 70% 50% at 50% 0%, rgba(0,229,200,0.04) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .quiz-progress {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 2.5rem;
+  }
+
+  .progress-dot {
+    height: 3px;
+    flex: 1;
+    background: var(--surface2);
+    border-radius: 2px;
+    transition: background 0.4s;
+  }
+
+  .progress-dot.done { background: var(--accent); }
+  .progress-dot.active { background: var(--accent2); }
+
+  .quiz-q-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 0.8rem;
+  }
+
+  .quiz-question {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    line-height: 1.4;
+    margin-bottom: 2rem;
+  }
+
+  .quiz-options {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+  }
+
+  .quiz-opt {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem 1.4rem;
+    text-align: left;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.98rem;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s, transform 0.15s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .quiz-opt::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--accent);
+    transform: scaleY(0);
+    transition: transform 0.2s;
+  }
+
+  .quiz-opt:hover {
+    border-color: rgba(0,229,200,0.3);
+    background: var(--surface2);
+    transform: translateX(4px);
+  }
+
+  .quiz-opt:hover::before { transform: scaleY(1); }
+
+  .quiz-opt.correct {
+    border-color: var(--accent);
+    background: rgba(0,229,200,0.08);
+  }
+
+  .quiz-opt.correct::before { transform: scaleY(1); background: var(--accent); }
+
+  .quiz-opt.wrong {
+    border-color: var(--accent3);
+    background: rgba(255,107,107,0.06);
+  }
+
+  .quiz-opt.wrong::before { transform: scaleY(1); background: var(--accent3); }
+
+  .quiz-opt:disabled { cursor: not-allowed; transform: none; }
+
+  .quiz-feedback {
+    margin-top: 1.5rem;
+    padding: 1.2rem 1.5rem;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    display: none;
+  }
+
+  .quiz-feedback.show { display: block; }
+  .quiz-feedback.correct-fb { background: rgba(0,229,200,0.08); border: 1px solid rgba(0,229,200,0.2); }
+  .quiz-feedback.wrong-fb { background: rgba(255,107,107,0.06); border: 1px solid rgba(255,107,107,0.2); }
+
+  .quiz-feedback strong { color: var(--accent); }
+  .quiz-feedback.wrong-fb strong { color: var(--accent3); }
+
+  .quiz-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 2rem;
+  }
+
+  .btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.78rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.8rem 1.8rem;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: var(--bg);
+  }
+
+  .btn-primary:hover {
+    background: #00fff0;
+    box-shadow: 0 0 24px rgba(0,229,200,0.3);
+    transform: translateY(-2px);
+  }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+  }
+
+  .btn-secondary:hover {
+    color: var(--text);
+    border-color: rgba(0,229,200,0.3);
+  }
+
+  .score-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85rem;
+    color: var(--text-dim);
+  }
+
+  /* Quiz complete screen */
+  .quiz-complete {
+    text-align: center;
+    padding: 2rem 0;
+    display: none;
+  }
+
+  .quiz-complete.show { display: block; }
+
+  .score-ring {
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    border: 3px solid var(--surface2);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 2rem;
+    position: relative;
+  }
+
+  .score-ring svg {
+    position: absolute;
+    inset: 0;
+    transform: rotate(-90deg);
+  }
+
+  .score-ring circle {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 3;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 1s ease;
+  }
+
+  .score-big {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.8rem;
+    font-weight: 900;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .score-label {
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    font-family: 'Space Mono', monospace;
+  }
+
+  .quiz-complete h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem;
+    margin-bottom: 0.8rem;
+  }
+
+  .quiz-complete p {
+    color: var(--text-dim);
+    max-width: 400px;
+    margin: 0 auto 2rem;
+  }
+
+  /* ─── REFLECTION ─── */
+  .reflection-card {
+    background: var(--surface);
+    border-left: 3px solid var(--accent2);
+    border-radius: 0 16px 16px 0;
+    padding: 3rem;
+    margin-top: 3rem;
+    position: relative;
+  }
+
+  .reflection-quote {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.25rem;
+    font-style: italic;
+    line-height: 1.7;
+    color: var(--text);
+    margin-bottom: 1.5rem;
+  }
+
+  /* ─── FOOTER ─── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 3rem;
+    text-align: center;
+  }
+
+  .footer-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    font-style: italic;
+    color: var(--accent);
+    margin-bottom: 0.8rem;
+  }
+
+  .footer-text {
+    font-size: 0.82rem;
+    color: var(--text-dim);
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* ─── ANIMATIONS ─── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(28px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+
+  .reveal.visible {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* ─── TIMELINE TAG ─── */
+  .timeline-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: rgba(123,110,255,0.1);
+    border: 1px solid rgba(123,110,255,0.2);
+    border-radius: 100px;
+    padding: 0.4rem 1rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--accent2);
+    margin-bottom: 1rem;
+  }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 768px) {
+    nav { padding: 1rem 1.5rem; }
+    .nav-links { display: none; }
+    .crispr-parts { grid-template-columns: 1fr; }
+    .focus-inner { grid-template-columns: 1fr; }
+    .split-grid { grid-template-columns: 1fr; }
+    .diseases-grid { grid-template-columns: 1fr; }
+    .focus-block { padding: 2rem; }
+    .quiz-wrapper { padding: 2rem 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">CRISPR // Gene Editing</div>
+  <ul class="nav-links">
+    <li><a href="#what">What is it</a></li>
+    <li><a href="#how">How it works</a></li>
+    <li><a href="#diseases">Diseases</a></li>
+    <li><a href="#activity">Quiz</a></li>
+    <li><a href="#reflection">Reflect</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <canvas class="dna-canvas" id="dnaCanvas"></canvas>
+
+  <div class="hero-eyebrow">The Future of Medicine</div>
+  <h1 class="hero-title">Rewriting<br><em>Life</em> Itself</h1>
+  <p class="hero-subtitle">A deep dive into CRISPR gene-editing technology</p>
+  <p class="hero-desc">Imagine if doctors could fix diseases by editing DNA. What once sounded like science fiction is now becoming reality. CRISPR is one of the most powerful biological tools ever created — and it's changing medicine forever.</p>
+  <div class="hero-scroll">
+    <span class="scroll-line"></span>
+    Scroll to explore
+    <span class="scroll-line"></span>
+  </div>
+</section>
+
+<!-- WHAT IS CRISPR -->
+<section id="what">
+  <div class="container">
+    <div class="section-label reveal">01 — Introduction</div>
+    <h2 class="section-title reveal">What is <em>CRISPR?</em></h2>
+    <p class="lead reveal">CRISPR is a revolutionary gene-editing technology that allows scientists to make precise, targeted changes to DNA — the biological code that tells our bodies how to grow, function, and survive.</p>
+    <p class="reveal">DNA contains the instructions that govern every cell in the body. When a harmful mutation appears in this code, it can lead to genetic diseases — some of which have no cure. CRISPR works like molecular scissors, capable of cutting DNA at a specific location so that harmful genes can be repaired or replaced.</p>
+    <p class="reveal">The technology was first adapted for gene editing in 2012 by Jennifer Doudna and Emmanuelle Charpentier, who received the Nobel Prize in Chemistry in 2020 for their groundbreaking discovery. What was once a bacterial immune defence mechanism has now become humanity's most precise genetic editing tool.</p>
+
+    <div class="crispr-parts">
+      <div class="part-card reveal">
+        <div class="part-icon">🧬</div>
+        <div class="part-name">Component 01</div>
+        <div class="part-title">Guide RNA</div>
+        <p class="part-desc">A specially designed RNA sequence that acts like a GPS — navigating through billions of base pairs to find the exact damaged gene that needs editing.</p>
+      </div>
+      <div class="part-card reveal">
+        <div class="part-icon">✂️</div>
+        <div class="part-name">Component 02</div>
+        <div class="part-title">Cas9 Enzyme</div>
+        <p class="part-desc">The molecular scissors. Once guided to the target location by the RNA, Cas9 makes a precise cut in the double-stranded DNA helix.</p>
+      </div>
+      <div class="part-card reveal">
+        <div class="part-icon">🔄</div>
+        <div class="part-name">Component 03</div>
+        <div class="part-title">DNA Repair</div>
+        <p class="part-desc">After the cut, scientists can either disable the faulty gene or provide a correct DNA template for the cell's natural repair mechanisms to use.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how">
+  <div class="container">
+    <div class="section-label reveal">02 — The Process</div>
+    <h2 class="section-title reveal">How Does<br><em>CRISPR</em> Work?</h2>
+    <p class="lead reveal">CRISPR operates through a precise, four-step biological process that allows scientists to target diseases at their source — rather than simply managing symptoms after the fact.</p>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">01</div>
+        <div class="step-content">
+          <h3>Identify the Mutation</h3>
+          <p>Scientists begin by pinpointing the exact harmful mutation within the patient's DNA. Modern genomic sequencing techniques can map the entire human genome to find the problem with remarkable accuracy.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">02</div>
+        <div class="step-content">
+          <h3>Guide RNA Navigates</h3>
+          <p>A custom guide RNA molecule — designed to match the target DNA sequence — is introduced into the cell. It scans through the genome until it locates the exact site of the mutation, like a lock finding its key.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">03</div>
+        <div class="step-content">
+          <h3>Cas9 Makes the Cut</h3>
+          <p>Once bound to the target, the Cas9 enzyme makes a precise double-strand break in the DNA. This cut disables the faulty gene and signals the cell's own repair machinery to kick in.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">04</div>
+        <div class="step-content">
+          <h3>Repair & Replace</h3>
+          <p>Scientists provide a corrected DNA template. The cell's natural repair processes use it to replace the faulty sequence — effectively rewriting that section of the genetic code with a healthy version.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- GENETIC DISEASES -->
+<section id="diseases">
+  <div class="container">
+    <div class="section-label reveal">03 — The Target</div>
+    <h2 class="section-title reveal"><em>Genetic</em> Diseases</h2>
+    <p class="lead reveal">Genetic diseases are caused by mutations in DNA. These conditions are often inherited from parents and can affect people throughout their entire lives — many with no known cure.</p>
+    <p class="reveal">This is precisely why CRISPR has become such a critical area of research. For the first time in history, we have a tool capable of addressing these diseases at their fundamental source.</p>
+
+    <div class="diseases-grid">
+      <div class="disease-item reveal">
+        <div class="disease-dot"></div>
+        <div>
+          <div class="disease-name">Sickle Cell Disease</div>
+          <p class="disease-desc">A red blood cell disorder caused by a single gene mutation that distorts cells into a sickle shape, blocking blood flow throughout the body.</p>
+        </div>
+      </div>
+      <div class="disease-item reveal">
+        <div class="disease-dot"></div>
+        <div>
+          <div class="disease-name">Cystic Fibrosis</div>
+          <p class="disease-desc">A progressive condition that causes thick, sticky mucus to build up in the lungs and digestive system. Caused by mutations in the CFTR gene.</p>
+        </div>
+      </div>
+      <div class="disease-item reveal">
+        <div class="disease-dot"></div>
+        <div>
+          <div class="disease-name">Huntington's Disease</div>
+          <p class="disease-desc">A fatal neurological disorder caused by a defective gene that progressively destroys nerve cells in the brain, with symptoms typically beginning in mid-life.</p>
+        </div>
+      </div>
+      <div class="disease-item reveal">
+        <div class="disease-dot"></div>
+        <div>
+          <div class="disease-name">Muscular Dystrophy</div>
+          <p class="disease-desc">A group of genetic diseases causing progressive weakness and loss of muscle mass, caused by mutations in genes responsible for healthy muscle proteins.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sickle Cell Focus -->
+    <div class="focus-block reveal" style="margin-top: 4rem;">
+      <div class="timeline-tag">❤️ Focus Disease</div>
+      <h3 style="font-family:'Playfair Display',serif; font-size:2rem; margin-bottom:0.5rem;">Sickle Cell Disease</h3>
+      <p style="color:var(--text-dim); margin-bottom:2rem; max-width:600px;">Sickle cell disease is one of the most studied targets for CRISPR therapy. It affects millions worldwide and has historically had no cure — until now, when gene editing is beginning to change that story.</p>
+      <div class="focus-inner">
+        <div>
+          <div class="part-name" style="margin-bottom:0.8rem;">Symptoms</div>
+          <ul class="symptoms-list">
+            <li>Severe fatigue and anaemia</li>
+            <li>Painful crisis episodes</li>
+            <li>Swelling of hands and feet</li>
+            <li>Increased infection risk</li>
+            <li>Progressive organ damage</li>
+          </ul>
+        </div>
+        <div>
+          <div class="part-name" style="margin-bottom:0.8rem;">How CRISPR Could Help</div>
+          <ul class="help-list">
+            <li>Repair the faulty haemoglobin gene</li>
+            <li>Reactivate foetal haemoglobin production</li>
+            <li>Enable production of healthy red blood cells</li>
+            <li>Reduce or eliminate pain crises</li>
+            <li>Potentially provide a one-time cure</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- BENEFITS & RISKS -->
+<section id="ethics">
+  <div class="container">
+    <div class="section-label reveal">04 — The Balance</div>
+    <h2 class="section-title reveal">Benefits &<br><em>Ethical Concerns</em></h2>
+    <p class="lead reveal">CRISPR holds extraordinary promise — but like all powerful technologies, it comes with significant responsibilities that society must carefully navigate.</p>
+
+    <div class="split-grid">
+      <div class="benefit-card reveal">
+        <h3>✅ Benefits</h3>
+        <ul class="check-list">
+          <li><span class="ico">✔</span> Could cure previously untreatable genetic diseases</li>
+          <li><span class="ico">✔</span> Dramatically improves quality of life for patients</li>
+          <li><span class="ico">✔</span> Helps scientists develop faster new treatments</li>
+          <li><span class="ico">✔</span> Could eliminate inherited conditions for future generations</li>
+          <li><span class="ico">✔</span> May revolutionise cancer therapy and immunotherapy</li>
+          <li><span class="ico">✔</span> Could help treat infectious diseases like HIV</li>
+          <li><span class="ico">✔</span> One-time treatment may replace lifelong medication</li>
+        </ul>
+      </div>
+      <div class="risk-card reveal">
+        <h3 style="font-family:'Playfair Display',serif;font-size:1.3rem;margin-bottom:1.5rem;display:flex;align-items:center;gap:0.6rem;">⚠️ Risks & Concerns</h3>
+        <ul class="check-list">
+          <li><span class="ico" style="color:var(--accent3)">!</span> Off-target edits may cause unintended mutations</li>
+          <li><span class="ico" style="color:var(--accent3)">!</span> Long-term effects on the body are still unknown</li>
+          <li><span class="ico" style="color:var(--accent3)">!</span> Treatments are currently very expensive</li>
+          <li><span class="ico" style="color:var(--accent3)">!</span> Ethical risks of editing human embryos</li>
+          <li><span class="ico" style="color:var(--accent3)">!</span> Risk of creating so-called "designer babies"</li>
+          <li><span class="ico" style="color:var(--accent3)">!</span> Fair access to treatment remains a major concern</li>
+          <li><span class="ico" style="color:var(--accent3)">!</span> Requires robust international regulation</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- REAL WORLD -->
+<section id="realworld">
+  <div class="container">
+    <div class="section-label reveal">05 — Today's Reality</div>
+    <h2 class="section-title reveal">Real-World<br><em>Applications</em></h2>
+    <p class="lead reveal">CRISPR is no longer just theoretical. Real patients are receiving gene-editing therapies today — and for many, the results are life-changing.</p>
+
+    <div class="rw-banner reveal">
+      <p style="font-size:1.05rem; color:var(--text); max-width:650px; line-height:1.85; margin-bottom:1rem;">In 2023, the FDA approved the first CRISPR-based therapy — Casgevy — for sickle cell disease and beta-thalassaemia. Multiple patients have reported being free of painful crises for the first time in their lives. Researchers are also exploring CRISPR's potential for treating cancers, inherited blindness, HIV, and even Alzheimer's disease.</p>
+      <p style="font-size:0.95rem; color:var(--text-dim); max-width:600px; line-height:1.75;">This shows that gene editing is no longer just an idea from science fiction — it is becoming part of real, everyday healthcare. The question is no longer if CRISPR will transform medicine, but how quickly and how responsibly we can do it.</p>
+      <div>
+        <div class="rw-stat">
+          <span class="rw-stat-num">2020</span>
+          <span class="rw-stat-label">Nobel Prize in Chemistry awarded</span>
+        </div>
+        <div class="rw-stat">
+          <span class="rw-stat-num">2023</span>
+          <span class="rw-stat-label">First FDA-approved CRISPR therapy</span>
+        </div>
+        <div class="rw-stat">
+          <span class="rw-stat-num">10K+</span>
+          <span class="rw-stat-label">Genetic diseases potentially targetable</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- INTERACTIVE QUIZ -->
+<section id="activity">
+  <div class="container">
+    <div class="section-label reveal">06 — Interactive</div>
+    <h2 class="section-title reveal">Test Your<br><em>Knowledge</em></h2>
+    <p class="lead reveal">Now that you've explored CRISPR, let's see how much you've absorbed. Work through all 6 questions — each one has a detailed explanation to deepen your understanding.</p>
+
+    <div class="quiz-wrapper reveal" id="quizWrapper">
+      <!-- Progress -->
+      <div class="quiz-progress" id="quizProgress"></div>
+
+      <!-- Question area -->
+      <div id="quizMain">
+        <div class="quiz-q-num" id="qNum">Question 1 of 6</div>
+        <div class="quiz-question" id="qText"></div>
+        <div class="quiz-options" id="qOptions"></div>
+        <div class="quiz-feedback" id="qFeedback"></div>
+        <div class="quiz-nav">
+          <div class="score-badge" id="scoreBadge">Score: 0 / 0</div>
+          <button class="btn btn-primary" id="nextBtn" style="display:none;" onclick="nextQuestion()">Next Question →</button>
+        </div>
+      </div>
+
+      <!-- Complete screen -->
+      <div class="quiz-complete" id="quizComplete">
+        <div class="score-ring">
+          <svg viewBox="0 0 140 140">
+            <circle id="scoreCircle" cx="70" cy="70" r="64" stroke-dasharray="402" stroke-dashoffset="402"/>
+          </svg>
+          <div class="score-big" id="finalScore">0</div>
+          <div class="score-label">/ 6</div>
+        </div>
+        <h3 id="resultTitle">Well done!</h3>
+        <p id="resultMsg">You've taken a great step into the science of gene editing.</p>
+        <button class="btn btn-primary" onclick="restartQuiz()">Try Again</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- REFLECTION -->
+<section id="reflection">
+  <div class="container">
+    <div class="section-label reveal">07 — Reflection</div>
+    <h2 class="section-title reveal">Looking<br><em>Forward</em></h2>
+    <div class="reflection-card reveal">
+      <p class="reflection-quote">"Researching CRISPR helped me understand how powerful science and technology have become. I learned how genetics affects health and how scientists are working to create treatments for diseases that once seemed impossible to cure."</p>
+      <p style="color:var(--text-dim);">This exploration of CRISPR also teaches an important lesson: scientific discoveries always bring ethical questions in their wake. Even a tool with the power to save millions of lives must be guided by wisdom, fairness, and careful governance.</p>
+      <p style="color:var(--text-dim);">Even though CRISPR could save lives, society must decide how far gene editing should go — and how we can ensure it is used responsibly, equitably, and with the wellbeing of all people in mind. The science is extraordinary. The responsibility is equally great.</p>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">CRISPR — Rewriting Life</div>
+  <p class="footer-text">An educational deep dive into gene-editing technology</p>
+</footer>
+
+<script>
+// ─── DNA CANVAS ANIMATION ───
+const canvas = document.getElementById('dnaCanvas');
+const ctx = canvas.getContext('2d');
+let W, H;
+function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+resize();
+window.addEventListener('resize', resize);
+
+let t = 0;
+function drawDNA() {
+  ctx.clearRect(0, 0, W, H);
+  const cx = W / 2;
+  const spread = Math.min(W * 0.3, 220);
+  const total = 32;
+  for (let i = 0; i < total; i++) {
+    const y = (i / total) * H;
+    const phase = (i / total) * Math.PI * 6 + t;
+    const x1 = cx + Math.sin(phase) * spread;
+    const x2 = cx + Math.sin(phase + Math.PI) * spread;
+    const alpha = 0.5 + 0.5 * Math.sin(phase);
+
+    // Strand 1
+    ctx.beginPath();
+    ctx.arc(x1, y, 5, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(0,229,200,${alpha * 0.7})`;
+    ctx.fill();
+
+    // Strand 2
+    ctx.beginPath();
+    ctx.arc(x2, y, 5, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(123,110,255,${(1-alpha) * 0.7})`;
+    ctx.fill();
+
+    // Rungs
+    if (i % 2 === 0) {
+      ctx.beginPath();
+      ctx.moveTo(x1, y);
+      ctx.lineTo(x2, y);
+      ctx.strokeStyle = `rgba(0,229,200,0.12)`;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  }
+  t += 0.008;
+  requestAnimationFrame(drawDNA);
+}
+drawDNA();
+
+// ─── SCROLL REVEAL ───
+const reveals = document.querySelectorAll('.reveal');
+const stepEls = document.querySelectorAll('.step');
+const io = new IntersectionObserver((entries) => {
+  entries.forEach((e, i) => {
+    if (e.isIntersecting) {
+      e.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+reveals.forEach(el => io.observe(el));
+stepEls.forEach(el => io.observe(el));
+
+// ─── QUIZ ───
+const questions = [
+  {
+    q: "What does CRISPR stand for, and what does the Cas9 enzyme do?",
+    opts: [
+      "CRISPR stands for Complex RNA Integrated System for Protein Repair; Cas9 builds new DNA",
+      "CRISPR stands for Clustered Regularly Interspaced Short Palindromic Repeats; Cas9 cuts DNA at a target location",
+      "CRISPR is a type of protein that repairs cells naturally; Cas9 guides it to the right gene",
+      "CRISPR stands for Controlled RNA Integration and Sequencing Procedure; Cas9 copies DNA"
+    ],
+    correct: 1,
+    fb: "<strong>Correct!</strong> CRISPR stands for Clustered Regularly Interspaced Short Palindromic Repeats — a natural defence system found in bacteria. Cas9 is the enzyme (molecular scissors) that cuts DNA at the exact location identified by the guide RNA."
+  },
+  {
+    q: "What is the role of Guide RNA in the CRISPR process?",
+    opts: [
+      "It carries out the DNA repair after Cas9 makes a cut",
+      "It produces proteins to replace the faulty gene",
+      "It acts like a GPS, finding the specific damaged gene within billions of base pairs",
+      "It destroys the Cas9 enzyme after editing is complete"
+    ],
+    correct: 2,
+    fb: "<strong>Correct!</strong> Guide RNA is designed to match the target DNA sequence. It navigates through the entire genome — billions of base pairs — to locate the exact location of the mutation, then guides Cas9 to make the cut."
+  },
+  {
+    q: "Which of the following is NOT a genetic disease that CRISPR researchers are targeting?",
+    opts: [
+      "Sickle Cell Disease",
+      "Huntington's Disease",
+      "Type 2 Diabetes",
+      "Cystic Fibrosis"
+    ],
+    correct: 2,
+    fb: "<strong>Correct!</strong> Type 2 Diabetes is primarily a metabolic condition influenced by lifestyle and environment — it is not a single-gene disorder in the way that sickle cell disease, Huntington's disease, or cystic fibrosis are. CRISPR is most effective against diseases caused by specific genetic mutations."
+  },
+  {
+    q: "In sickle cell disease, what is the physical problem with red blood cells?",
+    opts: [
+      "They are too large and block major arteries",
+      "They turn sickle-shaped, making it hard to carry oxygen and causing blockages",
+      "They lack a nucleus and cannot replicate properly",
+      "They overproduce haemoglobin, causing blood clots"
+    ],
+    correct: 1,
+    fb: "<strong>Correct!</strong> Normally, red blood cells are round and flexible, allowing them to move easily through blood vessels. In sickle cell disease, a mutation causes them to become crescent (sickle) shaped — they become rigid and sticky, blocking blood flow and cutting off oxygen to tissues and organs."
+  },
+  {
+    q: "Which of these is a key ethical concern around CRISPR technology?",
+    opts: [
+      "CRISPR could accidentally cure too many people at once",
+      "Scientists don't know what DNA looks like yet",
+      "The possibility of editing human embryos could lead to 'designer babies'",
+      "CRISPR only works on animals, not humans"
+    ],
+    correct: 2,
+    fb: "<strong>Correct!</strong> One of the most serious ethical debates surrounding CRISPR is the possibility of editing human embryos. If germline editing (changes that are inherited by future generations) becomes possible, it raises deep questions about 'designer babies' — selecting traits like intelligence or appearance — and the fairness and safety of doing so."
+  },
+  {
+    q: "When was the first CRISPR-based therapy approved by the FDA for sickle cell disease?",
+    opts: [
+      "2012 — the same year the technology was discovered",
+      "2015 — after early clinical trials in Europe",
+      "2023 — with a therapy called Casgevy",
+      "2026 — after a decade of regulatory review"
+    ],
+    correct: 2,
+    fb: "<strong>Correct!</strong> In December 2023, the FDA approved Casgevy — developed by Vertex Pharmaceuticals and CRISPR Therapeutics — as the first CRISPR-based gene therapy. It treats sickle cell disease and beta-thalassaemia, marking a historic milestone for gene editing in medicine."
+  }
+];
+
+let current = 0;
+let score = 0;
+let answered = false;
+
+function buildProgress() {
+  const pg = document.getElementById('quizProgress');
+  pg.innerHTML = '';
+  questions.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'progress-dot' + (i < current ? ' done' : i === current ? ' active' : '');
+    pg.appendChild(d);
+  });
+}
+
+function loadQuestion() {
+  answered = false;
+  document.getElementById('nextBtn').style.display = 'none';
+  const fb = document.getElementById('qFeedback');
+  fb.className = 'quiz-feedback';
+  fb.innerHTML = '';
+
+  const q = questions[current];
+  document.getElementById('qNum').textContent = `Question ${current + 1} of ${questions.length}`;
+  document.getElementById('qText').textContent = q.q;
+  document.getElementById('scoreBadge').textContent = `Score: ${score} / ${current}`;
+
+  const opts = document.getElementById('qOptions');
+  opts.innerHTML = '';
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'quiz-opt';
+    btn.textContent = opt;
+    btn.onclick = () => selectAnswer(i);
+    opts.appendChild(btn);
+  });
+
+  buildProgress();
+}
+
+function selectAnswer(idx) {
+  if (answered) return;
+  answered = true;
+  const q = questions[current];
+  const buttons = document.querySelectorAll('.quiz-opt');
+  buttons.forEach(b => b.disabled = true);
+
+  const fb = document.getElementById('qFeedback');
+  if (idx === q.correct) {
+    score++;
+    buttons[idx].classList.add('correct');
+    fb.className = 'quiz-feedback correct-fb show';
+    fb.innerHTML = q.fb;
+  } else {
+    buttons[idx].classList.add('wrong');
+    buttons[q.correct].classList.add('correct');
+    fb.className = 'quiz-feedback wrong-fb show';
+    fb.innerHTML = `<strong>Not quite.</strong> ${q.fb}`;
+  }
+
+  document.getElementById('scoreBadge').textContent = `Score: ${score} / ${current + 1}`;
+
+  if (current < questions.length - 1) {
+    document.getElementById('nextBtn').style.display = 'inline-flex';
+    document.getElementById('nextBtn').textContent = 'Next Question →';
+  } else {
+    document.getElementById('nextBtn').style.display = 'inline-flex';
+    document.getElementById('nextBtn').textContent = 'See Results →';
+  }
+}
+
+function nextQuestion() {
+  current++;
+  if (current >= questions.length) {
+    showResults();
+  } else {
+    loadQuestion();
+  }
+}
+
+function showResults() {
+  document.getElementById('quizMain').style.display = 'none';
+  const complete = document.getElementById('quizComplete');
+  complete.classList.add('show');
+  document.getElementById('finalScore').textContent = score;
+
+  // Animate ring
+  const circle = document.getElementById('scoreCircle');
+  const circumference = 402;
+  const offset = circumference - (score / questions.length) * circumference;
+  setTimeout(() => { circle.style.strokeDashoffset = offset; }, 100);
+
+  const pct = score / questions.length;
+  let title, msg;
+  if (pct === 1) {
+    title = 'Perfect Score! 🧬';
+    msg = 'Outstanding! You have a thorough grasp of CRISPR science. You could be the next gene-editing pioneer.';
+  } else if (pct >= 0.7) {
+    title = 'Excellent Work! ✅';
+    msg = 'You have a strong understanding of CRISPR. Review the questions you missed to solidify your knowledge.';
+  } else if (pct >= 0.5) {
+    title = 'Good Effort! 🔬';
+    msg = 'You have grasped the core concepts. Try again to sharpen your understanding of the details.';
+  } else {
+    title = 'Keep Learning! 📚';
+    msg = 'CRISPR is complex — read back through the article and try again. Every expert started somewhere!';
+  }
+
+  document.getElementById('resultTitle').textContent = title;
+  document.getElementById('resultMsg').textContent = msg;
+  document.getElementById('quizProgress').innerHTML = '';
+  questions.forEach(() => {
+    const d = document.createElement('div');
+    d.className = 'progress-dot done';
+    document.getElementById('quizProgress').appendChild(d);
+  });
+}
+
+function restartQuiz() {
+  current = 0;
+  score = 0;
+  answered = false;
+  document.getElementById('quizMain').style.display = 'block';
+  document.getElementById('quizComplete').classList.remove('show');
+  document.getElementById('scoreCircle').style.strokeDashoffset = 402;
+  loadQuestion();
+}
+
+// Init
+loadQuestion();
+</script>
+</body>
+</html>
